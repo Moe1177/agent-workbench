@@ -10,6 +10,9 @@ SOURCE = Path(__file__).resolve().parent
 TOOLS = [
     "activity.py",
     "dashboard.py",
+    "metrics.py",
+    "claude_limits.py",
+    "insights.py",
     "context_report.py",
     "measure.py",
     "memory.py",

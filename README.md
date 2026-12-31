@@ -63,6 +63,21 @@ Filter by model, project, state or title. Select a thread and confirm a message 
 
 The Quality and Mutation runs views use local reports. See [benchmarking](BENCHMARK.md) and [model selection](RESULTS.md). For Claude Code diagnostics run measure.py with an output path, then context_report.py with that path.
 
+## Insights and graphs
+
+Choose **Insights / Graph** in the desktop header. Analytics run in a local worker and refresh every minute. No API keys or external analytics services are required.
+
+- **Tokens** groups usage by local day and model. Hover a bar for counts or exclude cache reads. Codex cumulative usage counters are differenced per session. Reasoning is included in output. Claude records are grouped by message ID. Cache writes count as input. These estimates include CLI sessions beyond T3 and may be incomplete after deletion, compaction or session copying. They are not invoices.
+- **Subscriptions** shows the latest reported Codex and Claude usage windows with observation and reset times. Missing or expired readings are never assumed to mean zero. Codex windows come from local token-count events. Claude needs the optional status-line integration below.
+- **Model trends** uses terminal T3 runs, including delegates and archived threads, grouped by start date. Compare completion rate, median completed-run duration and volume. Interrupted and cancelled runs count in the denominator. Completion is a runtime status, not a quality grade.
+- **Dependencies** opens the local T3 parent/child graph. Choose a trusted Git repository for a JS, TS or Python import graph. Select a neighbor, type a partial name and press Enter, or go back. Only resolved local edges are included. Refresh rescans the selected checkout.
+
+Opening Insights reads the local Codex sessions and archived_sessions directories and Claude projects JSONL files. Records may contain sensitive conversations. Only counters, timestamps, model names and deduplication keys are retained in memory. The app does not display or copy prompts. CODEX_HOME and CLAUDE_CONFIG_DIR override the defaults. Use on a personal machine.
+
+For Claude Code, after an existing Bash status-line command captures stdin into the variable input, add the following line. It saves only percentages, reset times and observation time in local/claude-limits.json. Existing output stays unchanged. Remove the line to disable capture. Availability depends on the provider and client. See [Claude status-line fields](https://code.claude.com/docs/en/statusline).
+
+    printf '%s' "$input" | python "$HOME/.ai-workflow/claude_limits.py" >/dev/null 2>&1 || true
+
 ## Development
 
 ```sh

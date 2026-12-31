@@ -145,39 +145,8 @@ def analyze(paths, changed, allow):
                     return kind
         return None
 
-    def relevant(p):
-        path = Path(p)
-        return (
-            path.suffix in JS | {".py"}
-            and not SKIP.intersection(path.parts)
-            and not re.search(
-                r"(^|/)(__tests__|tests?|e2e)/|[.](spec|test|d)[.]|(^|/)test_[^/]+\.py$",
-                p,
-            )
-            and path.is_file()
-            and not path.is_symlink()
-            and path.resolve().is_relative_to(Path.cwd())
-        )
-
-    selected = {p for p in changed if relevant(p)}
-    if not selected:
-        return []
-    known = {p for p in paths if relevant(p)}
-    graph = {}
-    js = sorted(p for p in known if Path(p).suffix in JS)
-    if any(Path(p).suffix in JS for p in selected):
-        graph = json.loads(
-            subprocess.check_output(
-                ["node", Path(__file__).with_name("graph.cjs")],
-                input=json.dumps(js).encode(),
-            )
-        )
-    if any(p.endswith(".py") for p in selected):
-        graph.update({p: python_graph(p, known) for p in known if p.endswith(".py")})
-    edges = {
-        p: {t for _, t, *_ in node["imports"] if t in graph}
-        for p, node in graph.items()
-    }
+    graph, edges = dependency_graph(paths, changed)
+    selected = set(changed).intersection(graph)
     groups = defaultdict(list)
     for p, node in graph.items():
         for d, a, b in node["bodies"]:
@@ -251,3 +220,41 @@ def analyze(paths, changed, allow):
                         f"Matching function body at {other[0]}:{other[1]}. Review shared ownership.",
                     )
     return sorted(results)
+
+
+def dependency_graph(paths, changed):
+    def relevant(p):
+        path = Path(p)
+        return (
+            path.suffix in JS | {".py"}
+            and not SKIP.intersection(path.parts)
+            and not re.search(
+                r"(^|/)(__tests__|tests?|e2e)/|[.](spec|test|d)[.]|(^|/)test_[^/]+\.py$",
+                p,
+            )
+            and path.is_file()
+            and not path.is_symlink()
+            and path.resolve().is_relative_to(Path.cwd())
+        )
+
+    selected = {p for p in changed if relevant(p)}
+    if not selected:
+        return {}, {}
+    known = {p for p in paths if relevant(p)}
+    graph = {}
+    js = sorted(p for p in known if Path(p).suffix in JS)
+    if any(Path(p).suffix in JS for p in selected):
+        graph = json.loads(
+            subprocess.check_output(
+                ["node", Path(__file__).with_name("graph.cjs")],
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                input=json.dumps(js).encode(),
+            )
+        )
+    if any(p.endswith(".py") for p in selected):
+        graph.update({p: python_graph(p, known) for p in known if p.endswith(".py")})
+    edges = {
+        p: {t for _, t, *_ in node["imports"] if t in graph}
+        for p, node in graph.items()
+    }
+    return graph, edges

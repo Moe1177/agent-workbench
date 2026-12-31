@@ -8,6 +8,7 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 import activity
+import insights
 
 BG = "#10151e"
 CARD = "#192231"
@@ -85,6 +86,8 @@ class Desk:
         label(top, "Agent Workbench", 19, TEXT, True).pack(side="left")
         self.indicator = label(top, "Connecting", 10, GREEN)
         self.indicator.pack(side="right")
+        self.analysis = None
+        self.button(top, "Insights  /  Graph", self.open_insights)
         self.cards = []
         cards = self.bar()
         for i, name in enumerate(
@@ -186,6 +189,12 @@ class Desk:
         )
         b.pack(side="left", padx=(0, 5))
         return b
+
+    def open_insights(self):
+        if self.analysis and self.analysis.win.winfo_exists():
+            self.analysis.win.lift()
+            return
+        self.analysis = insights.Panel(self)
 
     def switch(self, mode):
         self.mode = mode

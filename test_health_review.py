@@ -87,8 +87,8 @@ class Review(unittest.TestCase):
                 return result.stdout.strip()
 
             gate = (sys.executable, str(Path(review_gate.__file__).resolve()))
-            run("git", "init", "-b", "main")
-            run("git", "init", "--bare", "remote.git")
+            run("git", "init", "--template=", "-b", "main")
+            run("git", "init", "--template=", "--bare", "remote.git")
             run("git", "config", "user.name", "Test")
             run("git", "config", "user.email", "test@example.invalid")
             run("git", "config", "commit.gpgsign", "false")

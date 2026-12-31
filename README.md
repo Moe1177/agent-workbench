@@ -1,0 +1,77 @@
+# Agent Workbench
+
+Local tools for Claude Code, Codex and T3 Code. Review a Git diff, test whether a suite catches faults, keep source-linked decisions across sessions and steer T3 threads from a desktop dashboard.
+
+## Quick start
+
+Use Python 3.11+, Node.js 22+ with npm, and Git. The desktop app also needs Tk and a compatible local T3 installation. The code checks work without T3.
+
+```sh
+git clone https://github.com/Moe1177/agent-workbench.git
+cd agent-workbench
+python install.py --instructions
+python "$HOME/.ai-workflow/dashboard.py"
+```
+
+The installer stages a clean copy in your home directory and checks Vitest before installing. Omit --instructions to leave agent instructions alone. Existing instruction files are preserved. Merge [the defaults](templates/defaults.md) yourself when needed. The installer refuses an existing ~/.ai-workflow. For upgrades back up that directory, compare changed tools, retain local reports and decisions, and run npm ci --ignore-scripts --include=optional in lab after updating its lockfile. The tools never install Git hooks.
+
+## Review a change
+
+From the target repository run
+
+```sh
+python "$HOME/.ai-workflow/quality.py"
+python "$HOME/.ai-workflow/quality.py" origin/main
+python "$HOME/.ai-workflow/quality.py" --mutate src/total.ts src/total.test.ts
+```
+
+The default base is HEAD. The check includes the combined working tree and nonignored new JS, TS and Python files. It reports changed call sites, dependency edges and substantial duplicate bodies. Existing code provides context. Run project-native tests, type checks and lint too.
+
+- Domain code must stay independent of application, UI and adapter code. Application code cannot depend on UI or adapters. UI and adapters cannot import each other. Use a composition root to connect them. Transitive checks begin at changed imports.
+- The checker detects cycles through resolved static imports, re-exports and literal dynamic imports. It skips explicit TS type-only imports. It uses local tsconfig or jsconfig resolution and common Python imports. Computed imports, runtime aliases, generated sources and package-specific loaders can escape detection.
+- Known network, storage and external clients belong at reviewed boundaries. Function-body matching ignores formatting and comments. It does not infer semantic equivalence. Common directory names and API names are heuristics.
+- Direct effects, product timers, debug statements, restricted tests, suppressions and narration are flagged. Keep narrow license, public API and external-reference exceptions. JS test files can use timers. Python comment checks use tokenize.
+- Change directory conventions in a repository-root .agent-architecture.json. Fields replace individual layer or dependency lists. Clients extend the built-in list. A directory rule matches a segment, nearest directory first. Next.js app/api and pages/api paths are treated as adapters when api is in the adapter list.
+
+```json
+{
+  "layers": {"domain": ["domain", "business"], "adapter": ["io", "integrations"]},
+  "forbid": {"domain": ["ui", "application", "adapter"]},
+  "clients": ["example-sdk"]
+}
+```
+
+A local reviewed exception can go in ai-workflow/lint-allow.json under the Git common directory, for example {"src/io/clock.ts":{"timer":"Owns cancellation and cleanup"}}. Use exact repository-relative paths and a nonempty reason. Architecture keys are boundary, integration, side-effect, duplicate and cycle. A file exception applies to the whole rule in that file.
+
+Mutation mode supports self-contained TypeScript modules with a Vitest test file and simple @ imports. It runs trusted code in temporary copies, not a security sandbox. The project setup and full dependency graph are not loaded. A finding or survivor exits 1. Incomplete mutation runs exit 2. Review survivors for equivalent behavior. Reports stay in lab. Check summaries in local/checks.jsonl contain project folder name, timestamp, counts and pass status.
+
+## Project memory
+
+```sh
+python "$HOME/.ai-workflow/memory.py"
+python "$HOME/.ai-workflow/memory.py" build --save package.json "Use the pinned toolchain to match CI"
+python "$HOME/.ai-workflow/memory.py" build
+```
+
+Each topic has one current decision. A changed or missing source hides stale advice. Local worktrees share the Git common directory. Separate clones are independent. Never store secrets or rely on a digest as proof of correctness.
+
+## Desktop dashboard
+
+Run dashboard.py locally. It reads thread and run metadata from the local T3 statev2 SQLite projections in read-only mode. It uses the latest run of each unarchived thread, including child threads. It does not fetch chat messages. Schema changes may require an adapter update. The default path is ~/.t3/userdata/statev2.sqlite and T3CODE_HOME can override the home. Use the same T3 home as your CLI.
+
+Filter by model, project, state or title. Select a thread and confirm a message to steer it. A message can launch a turn or answer a pending question. Request stop sends a cooperative instruction. Child requests go through the parent. No forced interruption, server, account sharing or automated sending. T3 Labs workflows and standalone CLI processes are outside this view.
+
+The Quality and Mutation runs views use local reports. See [benchmarking](BENCHMARK.md) and [model selection](RESULTS.md). For Claude Code diagnostics run measure.py with an output path, then context_report.py with that path.
+
+## Development
+
+```sh
+npm ci --prefix lab --ignore-scripts --include=optional
+python -m unittest discover -v
+```
+
+Keep credentials, transcripts, machine settings and real-project fixtures out of commits. Local logs and dependencies are ignored. Review staged files before sharing.
+
+Inspired by [pstack](https://github.com/cursor/plugins/tree/main/pstack), [gstack](https://github.com/garrytan/gstack), [Matt Pocock's skills](https://github.com/mattpocock/skills), [ICM Architect](https://github.com/RinDig/icm-architect) and [Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). No third-party skill installation is required.
+
+[MIT license](LICENSE)

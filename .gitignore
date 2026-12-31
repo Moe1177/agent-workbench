@@ -1,0 +1,16 @@
+node_modules/
+__pycache__/
+*.pyc
+*.jsonl
+.env*
+.venv/
+.ai-workflow/
+*.sqlite*
+*.log
+local/
+dist/
+coverage/
+*.patch
+*.csv
+!trials.csv
+*.txt

@@ -37,7 +37,31 @@ def threads(path=DB):
         sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=1)
     ) as db:
         db.row_factory = sqlite3.Row
-        rows = [dict(row) for row in db.execute(SQL)]
+        db.execute("BEGIN")
+        return snapshot(db)
+
+
+def snapshot(db):
+    rows = [dict(row) for row in db.execute(SQL)]
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE name='orchestration_v2_projection_nodes'"
+    ).fetchone():
+        native = {
+            r["thread_id"]: r
+            for r in db.execute("""
+            SELECT thread_id,status,started_at,completed_at
+            FROM orchestration_v2_projection_nodes
+            WHERE kind='root_turn' AND run_id IS NULL ORDER BY started_at
+        """)
+        }
+        for row in rows:
+            node = native.get(row["id"])
+            if node and row["kind"] == "subagent" and row["status"] == "idle":
+                row.update(
+                    status=node["status"],
+                    started=node["started_at"] or row["started"],
+                    updated=node["completed_at"] or row["updated"],
+                )
     return sorted(
         rows,
         key=lambda r: (

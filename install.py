@@ -9,6 +9,8 @@ from pathlib import Path
 SOURCE = Path(__file__).resolve().parent
 TOOLS = [
     "activity.py",
+    "agent_health.py",
+    "review_gate.py",
     "dashboard.py",
     "metrics.py",
     "claude_limits.py",

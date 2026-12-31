@@ -55,6 +55,30 @@ python "$HOME/.ai-workflow/memory.py" build
 
 Each topic has one current decision. A changed or missing source hides stale advice. Local worktrees share the Git common directory. Separate clones are independent. Never store secrets or rely on a digest as proof of correctness.
 
+## Reproduce and review before pushing
+
+Show expected and observed behavior on the original revision. Minimize the failing case, trace the cause and replay it after the fix. If reproduction is unsafe or blocked, document the risk and missing evidence. Reviewers follow the same rule.
+
+Ask an independent provider to review the outgoing diff against the request and test evidence. For example, have Anthropic review OpenAI work or Google review Anthropic work. Fix verified blockers and request fresh review for any new head. Hold the push if independent approval is unavailable.
+
+The defaults apply across projects. For local enforcement run the following in each trusted repository where desired. The installer refuses to overwrite a hook or custom hooks path. With existing hooks, integrate the check subcommand yourself, forwarding the original pre-push stdin to each consumer.
+
+```sh
+python "$HOME/.ai-workflow/review_gate.py" install-hook
+# After actual approval, use the full reviewed commit IDs and a local review reference
+python "$HOME/.ai-workflow/review_gate.py" record --base BASE_SHA --head HEAD_SHA --author openai --reviewer anthropic --evidence REVIEW_REFERENCE --approved
+```
+
+Use provider organizations, not model names. The receipt in the Git common directory under ai-workflow/reviews is a local attestation. Provider identity and approval rely on truthful recording. The hook checks each outgoing object against its current remote base. For new refs use NEW and review the content being introduced. Deletions are exempt. Local hooks can be bypassed and are no substitute for server policy. To uninstall, remove only the pre-push file created by this installer.
+
+## Agent health
+
+Open **Health** or run `python "$HOME/.ai-workflow/agent_health.py"` for a read-only list of live runs and flagged latest runs ending within 30 days, limited to unarchived threads. Add `--check` for live alerts only. Exit codes are 0 for clear, 1 for alerts and 2 for unavailable data. Output includes local thread titles and IDs. Keep it private.
+
+- A live delegate can be flagged when its launching run was cancelled, interrupted, rolled back or failed, or its parent was deleted. Normal completion may be intentional. Missing links leave parent state unknown.
+- After ten minutes, a known wait tool covering at least 95% of elapsed time triggers **Mostly waiting**. Overlapping work and child or input spans are excluded from wait time. **Sparse activity** marks a single gap covering at least 95% of a run with events. **Quiet now** means ten minutes without a visible signal on a running thread.
+- These are timing hints. Long commands, hidden activity, missing timestamps and legitimate waits can distort them. Check the task, parent and pending input in T3. No automatic termination occurs. The Health tab is read-only.
+
 ## Desktop dashboard
 
 Run dashboard.py locally. It reads thread and run metadata from the local T3 statev2 SQLite projections in read-only mode. It uses the latest run of each unarchived thread, including child threads. It does not fetch chat messages. Schema changes may require an adapter update. The default path is ~/.t3/userdata/statev2.sqlite and T3CODE_HOME can override the home. Use the same T3 home as your CLI.

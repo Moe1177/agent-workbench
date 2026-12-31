@@ -8,6 +8,7 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 import activity
+import agent_health
 import insights
 
 BG = "#10151e"
@@ -106,6 +107,7 @@ class Desk:
             "Threads",
             "Active",
             "Delegates",
+            "Health",
             "Models",
             "Quality",
             "Mutation runs",
@@ -182,7 +184,7 @@ class Desk:
             fg=TEXT,
             activebackground=BLUE,
             activeforeground=BG,
-            padx=12,
+            padx=8,
             pady=7,
             font=(FONT, 10, "bold"),
             cursor="hand2",
@@ -208,6 +210,15 @@ class Desk:
                 ("Lint", 64),
                 ("Architecture", 115),
                 ("Result", 70),
+            ],
+            "Health": [
+                ("Thread", 235),
+                ("Project", 135),
+                ("State", 92),
+                ("Elapsed", 85),
+                ("Wait", 70),
+                ("Quiet", 80),
+                ("Signal", 235),
             ],
             "Models": [
                 ("Model", 280),
@@ -277,7 +288,29 @@ class Desk:
             if q in " ".join(map(str, values)).casefold():
                 self.grid.insert("", "end", iid=key, values=values, tags=(status,))
 
-        if self.mode == "Quality":
+        if self.mode == "Health":
+            try:
+                health = agent_health.scan(self.db)
+                self.health_note = "Live runs and flagged latest runs within 30 days. Quiet means no recorded activity. Inspect in T3 before acting."
+                for r in health:
+                    add(
+                        "health:" + r["id"],
+                        (
+                            r["title"],
+                            r["project"],
+                            r["status"],
+                            f"{r['seconds'] // 60}m",
+                            f"{r['wait_pct']:g}%",
+                            f"{r['quiet_seconds'] // 60}m",
+                            ", ".join(r["flags"]) or "No alert",
+                        ),
+                        "waiting" if r["flags"] else "",
+                    )
+            except (ValueError, TypeError, OSError, agent_health.sqlite3.Error) as exc:
+                self.health_note = (
+                    "Timing data unavailable (" + type(exc).__name__ + ")"
+                )
+        elif self.mode == "Quality":
             for i, r in enumerate(
                 activity.checks(self.folder.parent / "local/checks.jsonl")
             ):
@@ -339,13 +372,23 @@ class Desk:
 
     def selected(self):
         sel = self.grid.selection()
-        return self.rows.get(sel[0]) if sel else None
+        return self.rows.get(sel[0]) if sel and self.mode != "Health" else None
 
     def selection(self):
         r = self.selected()
         child = r and r["kind"] == "subagent"
         target = self.rows.get(r["parent"]) if child else r
-        usable = bool(target and not self.busy)
+        usable = bool(
+            target
+            and not self.busy
+            and (
+                not child
+                or (
+                    target["status"] in agent_health.LIVE
+                    and r["status"] in agent_health.LIVE
+                )
+            )
+        )
         self.submit.config(
             state="normal" if usable else "disabled",
             text="Steer via parent" if child else "Send instruction",
@@ -361,6 +404,8 @@ class Desk:
                 + "    /    "
                 + r["project"]
             )
+        if self.mode == "Health":
+            text = self.health_note
         if self.mode == "Models":
             text = "Latest run per unarchived thread. Counts include delegated agents."
         if self.mode == "Quality":
@@ -385,7 +430,11 @@ class Desk:
         target = item
         if item["kind"] == "subagent":
             target = self.rows.get(item["parent"])
-            if not target:
+            if (
+                not target
+                or target["status"] not in agent_health.LIVE
+                or item["status"] not in agent_health.LIVE
+            ):
                 return
             message = f"For delegated task {item['id']} only, " + (
                 "cancel it and report status."

@@ -69,13 +69,13 @@ python "$HOME/.ai-workflow/review_gate.py" install-hook
 python "$HOME/.ai-workflow/review_gate.py" record --base BASE_SHA --head HEAD_SHA --author openai --reviewer anthropic --evidence REVIEW_REFERENCE --approved
 ```
 
-Use provider organizations, not model names. The receipt in the Git common directory under ai-workflow/reviews is a local attestation. Provider identity and approval rely on truthful recording. The hook checks each outgoing object against its current remote base. For new refs use NEW and review the content being introduced. Deletions are exempt. Local hooks can be bypassed and are no substitute for server policy. To uninstall, remove only the pre-push file created by this installer.
+Use provider organizations, not model names. The receipt in the Git common directory under ai-workflow/reviews is a local attestation. Provider identity and approval rely on truthful recording. The hook checks each outgoing object against its current remote base. For new refs use NEW and review the content being introduced. For annotated tags review the tag message and target, then supply the tag object ID from git rev-parse refs/tags/TAG. Deletions are exempt. Local hooks can be bypassed and are no substitute for server policy. To uninstall, remove only the pre-push file created by this installer.
 
 ## Agent health
 
 Open **Health** or run `python "$HOME/.ai-workflow/agent_health.py"` for a read-only list of live runs and flagged latest runs ending within 30 days, limited to unarchived threads. Add `--check` for live alerts only. Exit codes are 0 for clear, 1 for alerts and 2 for unavailable data. Output includes local thread titles and IDs. Keep it private.
 
-- A live delegate can be flagged when its launching run was cancelled, interrupted, rolled back or failed, or its parent was deleted. Normal completion may be intentional. Missing links leave parent state unknown.
+- A live delegate can be flagged when its launching run was cancelled, interrupted, rolled back or failed, or its parent was deleted. Normal completion may be intentional. Only the first delegate run is checked against the launch record. A resumed run may have been started independently. Missing links leave parent state unknown.
 - After ten minutes, a known wait tool covering at least 95% of elapsed time triggers **Mostly waiting**. Overlapping work and child or input spans are excluded from wait time. **Sparse activity** marks a single gap covering at least 95% of a run with events. **Quiet now** means ten minutes without a visible signal on a running thread.
 - These are timing hints. Long commands, hidden activity, missing timestamps and legitimate waits can distort them. Check the task, parent and pending input in T3. No automatic termination occurs. The Health tab is read-only.
 

@@ -29,8 +29,8 @@ def git(*args):
     return subprocess.check_output(["git", *args], text=True).strip()
 
 
-def commit(ref):
-    return git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}")
+def object_id(ref):
+    return git("rev-parse", "--verify", "--end-of-options", ref + "^{object}")
 
 
 def directory():
@@ -51,8 +51,8 @@ def validate(data, base, head):
 
 
 def record(args):
-    head = commit(args.head)
-    base = "0" * len(head) if args.base == "NEW" else commit(args.base)
+    head = object_id(args.head)
+    base = "0" * len(head) if args.base == "NEW" else object_id(args.base)
     data = dict(
         base=base,
         head=head,

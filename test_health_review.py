@@ -95,10 +95,18 @@ class Review(unittest.TestCase):
             run(*gate, "install-hook")
             run(*gate, "install-hook", ok=False)
             base = "NEW"
-            for title in ("initial", "update"):
-                run("git", "commit", "--allow-empty", "-m", title)
-                head = run("git", "rev-parse", "HEAD")
-                push = ("git", "push", "remote.git", "main")
+            for title, ref in (
+                ("initial", "main"),
+                ("update", "main"),
+                ("release", "v1"),
+            ):
+                if ref == "main":
+                    run("git", "commit", "--allow-empty", "-m", title)
+                else:
+                    base = "NEW"
+                    run("git", "tag", "-a", ref, "-m", title)
+                head = run("git", "rev-parse", ref)
+                push = ("git", "push", "remote.git", ref)
                 run(*push, ok=False)
                 run(
                     *gate,

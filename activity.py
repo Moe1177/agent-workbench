@@ -41,6 +41,16 @@ def threads(path=DB):
         return snapshot(db)
 
 
+def projects(path=DB):
+    with closing(
+        sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=1)
+    ) as db:
+        rows = db.execute(
+            "SELECT title,workspace_root FROM projection_projects WHERE deleted_at IS NULL"
+        )
+        return [(title, Path(root)) for title, root in rows]
+
+
 def snapshot(db):
     rows = [dict(row) for row in db.execute(SQL)]
     if db.execute(

@@ -1,10 +1,10 @@
 # Agent Workbench
 
-Local tools for Claude Code, Codex and T3 Code. Review a Git diff, test whether a suite catches faults, keep source-linked decisions across sessions and steer T3 threads from a desktop dashboard.
+Local tools for Claude Code, Codex and T3 Code. Review a Git diff, test whether a suite catches faults, keep source-linked decisions across sessions and steer T3 threads from a local dashboard.
 
 ## Quick start
 
-Use Python 3.11+, Node.js 22+ with npm, and Git. The desktop app also needs Tk and a compatible local T3 installation. The code checks work without T3.
+Use Python 3.11+, Node.js 22+ with npm, and Git. The dashboard opens in Edge or Chrome and needs a compatible local T3 installation. The code checks work without T3.
 
 ```sh
 git clone https://github.com/Moe1177/agent-workbench.git
@@ -86,30 +86,43 @@ A decision allows one more round. An approval starts the count again for the bra
 
 ## Agent health
 
-Open **Health** or run `python "$HOME/.ai-workflow/agent_health.py"` for a read-only list of live runs and flagged latest runs ending within 30 days, limited to unarchived threads. Add `--check` for live alerts only. Exit codes are 0 for clear, 1 for alerts and 2 for unavailable data. Output includes local thread titles and IDs. Keep it private.
+Open **Threads**, then **Run health**, or run `python "$HOME/.ai-workflow/agent_health.py"` for a read-only list of live runs and flagged latest runs ending within 30 days, limited to unarchived threads. Add `--check` for live alerts only. Exit codes are 0 for clear, 1 for alerts and 2 for unavailable data. Output includes local thread titles and IDs. Keep it private.
 
 - A live delegate can be flagged when its launching run was cancelled, interrupted, rolled back or failed, or its parent was deleted. Normal completion may be intentional. Only the first delegate run is checked against the launch record. A resumed run may have been started independently. Missing links leave parent state unknown.
 - After ten minutes, a known wait tool covering at least 95% of elapsed time triggers **Mostly waiting**. Overlapping work and child or input spans are excluded from wait time. **Sparse activity** marks a single gap covering at least 95% of a run with events. **Quiet now** means ten minutes without a visible signal on a running thread.
-- These are timing hints. Long commands, hidden activity, missing timestamps and legitimate waits can distort them. Check the task, parent and pending input in T3. No automatic termination occurs. The Health tab is read-only.
+- These are timing hints. Long commands, hidden activity, missing timestamps and legitimate waits can distort them. Check the task, parent and pending input in T3. No automatic termination occurs. The list is read-only.
 
-## Desktop dashboard
+## Dashboard
 
-Run dashboard.py locally. It reads thread and run metadata from the local T3 statev2 SQLite projections in read-only mode. It uses the latest run of each unarchived thread, including child threads. It does not fetch chat messages. Schema changes may require an adapter update. The default path is ~/.t3/userdata/statev2.sqlite and T3CODE_HOME can override the home. Use the same T3 home as your CLI.
+`python "$HOME/.ai-workflow/dashboard.py"` opens one window and stops a few seconds after you close it. It follows the light or dark setting of your system.
 
-Filter by model, project, state or title. Select a thread and confirm a message to steer it. A message can launch a turn or answer a pending question. Request stop sends a cooperative instruction. Child requests go through the parent. No forced interruption, server, account sharing or automated sending. T3 Labs workflows and standalone CLI processes are outside this view.
+- **Now** answers what is running, what needs you and what went wrong.
+- **Threads** nests delegates under the thread that started them. Choose one to see its details, then confirm a message to steer it. A message can launch a turn or answer a pending question. **Ask to stop** sends a cooperative instruction. Requests for a delegate go through its parent. Nothing is interrupted by force or sent without your confirmation.
+- **Memory** shows what agents load and when, see below.
+- **Usage** shows the latest reported Codex and Claude usage windows with observation and reset times, and tokens by local day and model. Missing or expired readings are never assumed to mean zero. Codex windows come from local token-count events. Claude needs the optional status-line integration below. Codex cumulative counters are differenced per session. Reasoning is included in output. Claude records are grouped by message ID. Cache writes count as input. Cached reads are hidden until you select **All tokens**. These estimates include CLI sessions beyond T3 and may be incomplete after deletion, compaction or session copying. They are not invoices.
+- **Models** uses terminal T3 runs, including delegates and archived threads, grouped by start date. Compare completion rate, median completed-run duration and volume. Interrupted and cancelled runs count in the denominator. Completion is a runtime status, not a quality grade.
+- **Checks** lists local quality checks and mutation reports. See [benchmarking](BENCHMARK.md) and [model selection](RESULTS.md).
+- **Map** draws which thread started which, or the JS, TS and Python imports of a Git repository you trust. Only resolved local edges are included.
 
-The Quality and Mutation runs views use local reports. See [benchmarking](BENCHMARK.md) and [model selection](RESULTS.md). For Claude Code diagnostics run measure.py with an output path, then context_report.py with that path.
+Thread data comes from the local T3 statev2 SQLite projections, opened read-only, using the latest run of each unarchived thread. It does not fetch chat messages. Schema changes may require an adapter update. The default path is ~/.t3/userdata/statev2.sqlite and T3CODE_HOME can override the home. Use the same T3 home as your CLI. T3 Labs workflows and standalone CLI processes are outside this view.
 
-## Insights and graphs
+### Memory
 
-Choose **Insights / Graph** in the desktop header. Analytics run in a local worker and refresh every minute. No API keys or external analytics services are required.
+The layout follows the catalog and shelf pattern: a small catalog lists topics, so an agent opens only what a task needs.
 
-- **Tokens** groups usage by local day and model. Hover a bar for counts or exclude cache reads. Codex cumulative usage counters are differenced per session. Reasoning is included in output. Claude records are grouped by message ID. Cache writes count as input. These estimates include CLI sessions beyond T3 and may be incomplete after deletion, compaction or session copying. They are not invoices.
-- **Subscriptions** shows the latest reported Codex and Claude usage windows with observation and reset times. Missing or expired readings are never assumed to mean zero. Codex windows come from local token-count events. Claude needs the optional status-line integration below.
-- **Model trends** uses terminal T3 runs, including delegates and archived threads, grouped by start date. Compare completion rate, median completed-run duration and volume. Interrupted and cancelled runs count in the denominator. Completion is a runtime status, not a quality grade.
-- **Dependencies** opens the local T3 parent/child graph. Choose a trusted Git repository for a JS, TS or Python import graph. Select a neighbor, type a partial name and press Enter, or go back. Only resolved local edges are included. Refresh rescans the selected checkout.
+1. Every session loads ~/.claude/CLAUDE.md or ~/.codex/AGENTS.md. The two should be identical.
+2. Opening a project adds its own CLAUDE.md or AGENTS.md. Claude also loads the MEMORY.md catalog of its memory folder. Topics and workbench decisions stay on the shelf until looked up.
+3. Workbench documents are read only when asked.
 
-Opening Insights reads the local Codex sessions and archived_sessions directories and Claude projects JSONL files. Records may contain sensitive conversations. Only counters, timestamps, model names and deduplication keys are retained in memory. The app does not display or copy prompts. CODEX_HOME and CLAUDE_CONFIG_DIR override the defaults. Use on a personal machine.
+The view marks topics missing from the catalog, catalog lines that point at nothing, wikilinks without a topic, and decisions whose source file changed. A changed source asks for a check. The decision may still be true. Token figures assume four bytes per token.
+
+### How it runs
+
+The page is served by Python's standard library on 127.0.0.1 with a random port. Each launch creates a new token, and every data request must carry it with the expected Host and Origin. The page loads nothing from the internet and shows all text as plain text. Other programs running under your account can already read the same files, so this does not protect against them. Use it on a personal machine.
+
+Opening Usage or Models reads the local Codex sessions and archived_sessions directories and Claude projects JSONL files. Records may contain sensitive conversations. Only counters, timestamps, model names and deduplication keys are retained in memory. The app does not display or copy prompts. CODEX_HOME and CLAUDE_CONFIG_DIR override the defaults.
+
+For Claude Code diagnostics run measure.py with an output path, then context_report.py with that path.
 
 For Claude Code, after an existing Bash status-line command captures stdin into the variable input, add the following line. It saves only percentages, reset times and observation time in local/claude-limits.json. Existing output stays unchanged. Remove the line to disable capture. Availability depends on the provider and client. See [Claude status-line fields](https://code.claude.com/docs/en/statusline).
 

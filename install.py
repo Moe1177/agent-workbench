@@ -14,7 +14,7 @@ TOOLS = [
     "dashboard.py",
     "metrics.py",
     "claude_limits.py",
-    "insights.py",
+    "memory_map.py",
     "context_report.py",
     "measure.py",
     "memory.py",
@@ -25,6 +25,7 @@ TOOLS = [
     "RESULTS.md",
     "BENCHMARK.md",
     "templates/defaults.md",
+    *["ui/" + x for x in ("index.html", "app.css", "app.js", "icon.svg", "adapters/server.js")],
     *[
         "lab/" + x
         for x in (

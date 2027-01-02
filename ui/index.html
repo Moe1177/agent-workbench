@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Agent Workbench</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/app.css" />
+    <script src="/server.js" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <nav aria-label="Views">
+      <h1>Agent Workbench</h1>
+      <div id="links"></div>
+      <p id="pulse">Connecting</p>
+    </nav>
+    <main id="main" tabindex="-1"></main>
+    <p id="toast" role="status"></p>
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-target"></p>
+      <pre id="confirm-message"></pre>
+      <p>
+        This can start a turn or answer a pending question. It does not force a
+        run to stop.
+      </p>
+      <div class="actions">
+        <button id="confirm-cancel" autofocus>Cancel</button>
+        <button id="confirm-send" class="primary"></button>
+      </div>
+    </dialog>
+  </body>
+</html>

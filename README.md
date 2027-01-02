@@ -71,6 +71,19 @@ python "$HOME/.ai-workflow/review_gate.py" record --base BASE_SHA --head HEAD_SH
 
 Use provider organizations, not model names. The receipt in the Git common directory under ai-workflow/reviews is a local attestation. Provider identity and approval rely on truthful recording. The hook checks each outgoing object against its current remote base. For new refs use NEW and review the content being introduced. For annotated tags review the tag message and target, then supply the tag object ID from git rev-parse refs/tags/TAG. Deletions are exempt. Local hooks can be bypassed and are no substitute for server policy. To uninstall, remove only the pre-push file created by this installer.
 
+Limit the review loop, so it ends with a decision instead of another finding. Log each review that finds blockers, one slug per blocker and the same slug for the same cause:
+
+```sh
+python "$HOME/.ai-workflow/review_gate.py" round --reviewer openai --cause stale-cache
+python "$HOME/.ai-workflow/review_gate.py" rounds
+# After two blocking rounds it prints STOP. Ask the user, then record their words
+python "$HOME/.ai-workflow/review_gate.py" decide --quote "one more round"
+# Only when the user chooses to go on without approval
+python "$HOME/.ai-workflow/review_gate.py" waive --base BASE_SHA --head HEAD_SHA --author anthropic --quote "merge it" --follow-up ISSUE_LINK
+```
+
+A decision allows one more round. An approval starts the count again for the branches that end at the approved commit. The push check accepts a waiver and prints that the review was waived. Counts depend on logging each round truthfully.
+
 ## Agent health
 
 Open **Health** or run `python "$HOME/.ai-workflow/agent_health.py"` for a read-only list of live runs and flagged latest runs ending within 30 days, limited to unarchived threads. Add `--check` for live alerts only. Exit codes are 0 for clear, 1 for alerts and 2 for unavailable data. Output includes local thread titles and IDs. Keep it private.
